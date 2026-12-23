@@ -3,7 +3,7 @@
 You type: "put the red block in the red box."
 An AI makes a plan. A checker catches bad moves. The AI fixes the plan.
 
-**No robot. No paid API. No photos needed.**
+**No robot. No photos needed.** The AI runs free on your own PC, or you can use an online AI instead.
 
 Just do the steps in order. For every grey box: **copy it, paste it in the terminal (Ctrl+Shift+V), press Enter, wait until it finishes.**
 
@@ -11,7 +11,11 @@ Just do the steps in order. For every grey box: **copy it, paste it in the termi
 
 - Ubuntu Linux
 - Python 3.10 or newer (we used 3.12)
-- An NVIDIA GPU (we used one with 16 GB)
+- **One** of these:
+  - an NVIDIA GPU (we used one with 16 GB), to run the AI on your PC, **or**
+  - an API key, to use an online AI (Gemini, OpenAI, Claude and others)
+
+**Using an API key?** Do Steps 1, 2 and 5, then jump to [Use an online AI instead](#use-an-online-ai-instead).
 
 ## Step 1. Install the basics
 
@@ -36,12 +40,16 @@ The last line takes a while. Go get a coffee.
 
 ## Step 3. Download the AI (about 9 GB)
 
+*Using an API key? Skip this step.*
+
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen3:14b
 ```
 
 ## Step 4. Give the AI more memory
+
+*Using an API key? Skip this step.*
 
 **DO NOT SKIP THIS.** If you skip it, the results are bad and nothing warns you.
 
@@ -315,6 +323,102 @@ Then do Step 7 again to see the score.
 
 4. Do Step 6 and Step 7 again.
 
+## Use an online AI instead
+
+No good GPU? Rent a brain. Do Steps 1, 2 and 5 first. Then pick **A** or **B**.
+
+**Read this first:**
+
+- Online AI can **cost money**. One task needs about 3 or more AI calls. Start with one task.
+- Your key is like a password. **Never** send it to anyone or put it on GitHub.
+- Our scores are from the local AI. Another AI will give different scores.
+
+### A. Gemini (Google)
+
+1. Get a key: https://aistudio.google.com/apikey
+2. Save it. Paste this, press Enter, then paste your key and press Enter. **You will not see the key. That is normal.**
+
+```bash
+read -rsp "Paste your key: " K && printf 'GOOGLE_API_KEY=%s\n' "$K" > .env && echo " SAVED"
+```
+
+3. Run the small test:
+
+```bash
+python -m verigraph.scripts.eval_iterative_planning task.task_name=language task.task_ids=[1] models.api=google models.vlm_model=gemini-3.8-flash models.llm_model=gemini-3.8-flash visualization.plot_graph_images=false
+```
+
+The free plan gave us only **20 calls per day**. That is just a few tasks. If you run out in the middle, that run's score is lost, so run a few at a time, like `task.task_ids=[1,2]`.
+
+### B. OpenAI, Claude, OpenRouter, Groq
+
+1. Fix one old setting (do this once). Without it, newer AIs give an error or get cut off.
+
+```bash
+sed -i -E '/^ +(temperature|max_tokens|top_p|frequency_penalty|presence_penalty|seed)=.*,$/d' verigraph/utils/chat_client.py && echo "FIX OK"
+```
+
+2. Get a key from your company's website, then save it the same way as above. **You will not see the key.**
+
+```bash
+read -rsp "Paste your key: " K && printf 'OPENAI_API_KEY=%s\n' "$K" > .env && echo " SAVED"
+```
+
+Yes, it is called `OPENAI_API_KEY` even for the others. Leave it.
+
+3. Tell it which company. **OpenAI: skip this.** The others: paste **only your line**.
+
+Claude:
+
+```bash
+echo 'OPENAI_BASE_URL=https://api.anthropic.com/v1/' >> .env
+```
+
+OpenRouter:
+
+```bash
+echo 'OPENAI_BASE_URL=https://openrouter.ai/api/v1' >> .env
+```
+
+Groq:
+
+```bash
+echo 'OPENAI_BASE_URL=https://api.groq.com/openai/v1' >> .env
+```
+
+4. Pick a model name. Copy it exactly from the list:
+
+| Company | Where to find the name |
+|---|---|
+| OpenAI | https://platform.openai.com/docs/models |
+| Claude | https://platform.claude.com/docs/en/models/overview (for example `claude-sonnet-5-6`) |
+| OpenRouter | https://openrouter.ai/models |
+| Groq | https://console.groq.com/docs/models |
+
+5. Run the small test. Change `PUT_MODEL_NAME_HERE` first:
+
+```bash
+MODEL=PUT_MODEL_NAME_HERE
+python -m verigraph.scripts.eval_iterative_planning task.task_name=language task.task_ids=[1] models.api=gpt models.vlm_model=$MODEL models.llm_model=$MODEL visualization.plot_graph_images=false
+```
+
+Yes, it says `gpt` for all of them. Leave it.
+
+*We tested way B with a stand-in on our own PC, not with a paid key from each company. If one fails, tell us.*
+
+### After the small test (A and B)
+
+- See the score: do Step 7.
+- Run all 15 tasks: same command, but delete `task.task_ids=[1]`.
+- Run the other 20 tasks: also change `language` to `rearrange`.
+- Change company: save the new key again. It replaces the old one. For B, do number 3 again too.
+
+### Online AI errors
+
+- **401, or "API key not valid":** the key is wrong. Save it again.
+- **404 or "model not found":** the model name is wrong. Copy it again.
+- **429 or "quota":** you ran out of free calls or money. Wait, or add credit.
+
 ## Came back later? New terminal?
 
 Go back into the `verigraph` folder, then run this first:
@@ -327,10 +431,10 @@ source .venv/bin/activate
 
 - **Bad results:** run `ollama ps`. It must say 16384. If not, do Step 4 again.
 - **"No module named verigraph":** see "New terminal?" above.
-- **Asks for an OpenAI key, Graphviz, or a missing photo:** you did not copy the whole command.
+- **Asks for an OpenAI key (and you use the local AI), Graphviz, or a missing photo:** you did not copy the whole command.
 - **Very slow:** close other programs that use the GPU.
 - **Stuck on one task forever:** press Ctrl+C and run it again.
 
 ## Credit
 
-VeriGraph is **not ours**. It is by Ekpo et al.: [paper](https://arxiv.org/abs/2411.10446), [code](https://github.com/daniekpo/verigraph) (MIT License). This is an unofficial guide. We use a free local AI and our own tasks, so our scores are not directly comparable to the paper's.
+VeriGraph is **not ours**. It is by Ekpo et al.: [paper](https://arxiv.org/abs/2411.10446), [code](https://github.com/daniekpo/verigraph) (MIT License). This is an unofficial guide. We used a free local AI and our own tasks, so our scores are not directly comparable to the paper's.
