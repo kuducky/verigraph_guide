@@ -71,7 +71,7 @@ Under `CONTEXT` it must say **16384**. If it does not, do Step 4 again.
 
 ## Step 5. Add our tasks
 
-Three long boxes. **You do not need to read them.** Just copy and paste each one.
+Task scripts. Just copy and paste each one, we will refine and edit the tasks later.
 
 **Box 1 of 3: the tasks**
 
